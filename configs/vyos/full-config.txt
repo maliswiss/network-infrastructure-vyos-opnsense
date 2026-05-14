@@ -1,0 +1,77 @@
+# VyOS Router — Full Configuration
+
+> **Hardware/Platform:** VyOS 1.4 (rolling) on VMware
+> **Role:** Inter-segment routing + DHCP relay
+> **Author:** MALI GIBB Informatik HF
+
+This document mirrors what would be saved with `show configuration commands` after `commit`.
+
+---
+
+## Interfaces
+
+```bash
+set interfaces ethernet eth0 address '10.15.17.4/24'
+set interfaces ethernet eth0 description 'TRANSIT - to OPNsense firewall'
+set interfaces ethernet eth0 hw-id '00:50:56:00:24:09'
+
+set interfaces ethernet eth1 address '10.115.117.1/24'
+set interfaces ethernet eth1 description 'SERVER - infrastructure services'
+set interfaces ethernet eth1 hw-id '00:50:56:01:24:01'
+
+set interfaces ethernet eth2 address '10.116.118.1/24'
+set interfaces ethernet eth2 description 'CLIENT - end-user workstations'
+set interfaces ethernet eth2 hw-id '00:50:56:02:24:01'
+```
+
+## Static Routing
+
+```bash
+# Default route to the OPNsense firewall
+set protocols static route 0.0.0.0/0 next-hop 10.15.17.2
+
+# DMZ route (sits behind the firewall)
+set protocols static route 10.14.116.0/24 next-hop 10.15.17.2
+
+# Explicit local-direct routes (usually auto, but documented for clarity)
+set protocols static route 10.115.117.0/24 next-hop 10.15.17.4
+set protocols static route 10.116.118.0/24 next-hop 10.15.17.4
+```
+
+## DHCP Relay
+
+```bash
+# Forward client DHCP requests to the DHCP server in the SERVER segment
+set service dhcp-relay interface eth2
+set service dhcp-relay server 10.115.117.11
+set service dhcp-relay relay-options hop-count '4'
+```
+
+## Management
+
+```bash
+# SSH access from SERVER segment only
+set service ssh listen-address '10.115.117.1'
+set service ssh port '22'
+
+# NTP (sync from internal time source)
+set system ntp server 10.115.117.11
+```
+
+## Logging
+
+```bash
+set system syslog global facility all level 'info'
+set system syslog global facility protocols level 'debug'
+```
+
+## Verification Commands
+
+After commit/save, verify with:
+
+```bash
+show interfaces
+show ip route
+show service dhcp-relay
+show log all
+```
