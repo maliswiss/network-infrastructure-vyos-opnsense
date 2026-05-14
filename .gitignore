@@ -1,0 +1,18 @@
+# Sensitive configs
+*-real.conf
+*.key
+*.pem
+*.pfx
+credentials/
+
+# Backups
+*.bak
+config-*.txt.gz
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*~
